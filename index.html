@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self';
+           script-src 'unsafe-inline';
+           style-src 'unsafe-inline' https://fonts.googleapis.com;
+           font-src https://fonts.gstatic.com;
+           connect-src https://api.open-meteo.com;
+           img-src 'none';">
+<title>Luxury Hotel Signage Clock</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Noto+Sans+JP:wght@300&display=swap" rel="stylesheet">
+
+<style>
+
+/* ========= CSS変数（テーマ） ========= */
+:root {
+  --accent:               #d4af37;
+  --accent-light:         #f6e27a;
+  --accent-glow:          rgba(255,215,0,.08);
+  --accent-border:        rgba(255,215,0,.25);
+  --accent-panel:         rgba(255,215,0,.04);
+  --accent-inner:         rgba(255,215,0,.10);
+  --accent-row:           rgba(255,215,0,.15);
+  --accent-notice:        rgba(255,215,0,.6);
+  --accent-notice-border: rgba(255,215,0,.2);
+  --bg-morning:           #3a2a00;
+  --bg-day:               #222222;
+  --bg-night:             #1a1200;
+}
+
+/* ========= 基本 ========= */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Noto Sans JP", sans-serif;
+  color: #fff;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  transition: background 3s ease;
+  background: #050505;
+}
+
+/* ===== 反射レイヤー ===== */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  background: linear-gradient(120deg,
+    transparent 40%,
+    var(--accent-glow) 50%,
+    transparent 60%);
+  animation: shineFlow 18s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes shineFlow {
+  from { transform: translateX(-30%) rotate(0deg); }
+  to   { transform: translateX( 30%) rotate(360deg); }
+}
+
+/* ===== パネル ===== */
+.panel {
+  position: relative;
+  z-index: 1;
+  width: min(1100px, 92vw);
+  padding: 50px 60px;
+  text-align: center;
+  background: var(--accent-panel);
+  backdrop-filter: blur(30px);
+  border-radius: 30px;
+  border: 1px solid var(--accent-border);
+  box-shadow:
+    0 40px 120px rgba(0,0,0,.8),
+    inset 0 0 40px var(--accent-inner);
+}
+
+/* ===== 時計エリア ===== */
+/* SVGが完全に収まるよう padding で内側スペースを確保 */
+.clock-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;          /* リングの stroke-width 分の余白 */
+  box-sizing: border-box;
+}
+
+.time {
+  font-family: "Playfair Display", serif;
+  font-size: 100px;
+  letter-spacing: 6px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  position: relative;
+  z-index: 2;
+}
+
+/* ===== 秒リング SVG ===== */
+/* position:absoluteをやめ、.clock-wrap 内にインライン配置 */
+.ring-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  /* overflow:visible でストロークがはみ出してもクリップしない */
+  overflow: visible;
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  opacity: .18;
+}
+
+.ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: .9;
+  transition: stroke .4s ease;
+}
+
+/* ===== 日付 ===== */
+.date {
+  margin-top: 4px;
+  font-size: 26px;
+  color: var(--accent-light);
+  transition: color .4s;
+}
+
+.year {
+  font-size: 18px;
+  opacity: .8;
+}
+
+/* ===== テーマ選択バー ===== */
+.theme-bar {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+.theme-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform .2s, border-color .2s;
+  outline: none;
+  position: relative;
+  padding: 0;
+}
+
+.theme-btn:hover  { transform: scale(1.2); }
+.theme-btn.active {
+  border-color: rgba(255,255,255,.85);
+  transform: scale(1.15);
+}
+
+.theme-btn.active::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 0 4px rgba(0,0,0,.9);
+}
+
+/* ===== 天気 ===== */
+.weather {
+  margin-top: 36px;
+  font-size: 18px;
+}
+
+.privacy-notice {
+  margin: 8px 0 14px;
+  font-size: 12px;
+  color: var(--accent-notice);
+  border: 1px solid var(--accent-notice-border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  line-height: 1.6;
+}
+
+.privacy-notice a { color: var(--accent-light); }
+
+.hour {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--accent-row);
+}
+
+.icon {
+  width: 30px;
+  text-align: center;
+  font-size: 20px;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 700px) {
+  .time  { font-size: 64px; }
+  .panel { padding: 30px; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="panel">
+
+  <!-- 時計 -->
+  <div class="clock-wrap">
+
+    <!--
+      viewBox="0 0 300 300"、r=140 → 周長=2π×140≈879.6
+      padding:20px があるので SVG 自体は clock-wrap いっぱいに広がり、
+      overflow:visible でストロークが外にはみ出しても表示される
+    -->
+    <svg class="ring-svg" viewBox="0 0 300 300" aria-hidden="true">
+      <circle class="ring-track"    cx="150" cy="150" r="140"/>
+      <circle class="ring-progress" cx="150" cy="150" r="140"
+        stroke-dasharray="879.6"
+        stroke-dashoffset="879.6"
+        id="ring"
+        transform="rotate(-90 150 150)"/>
+    </svg>
+
+    <div class="time" id="time">--:--</div>
+  </div>
+
+  <div class="date" id="date"></div>
+  <div class="year" id="year"></div>
+
+  <!-- テーマ選択 -->
+  <div class="theme-bar" id="theme-bar" role="group" aria-label="カラーテーマ選択"></div>
+
+  <!-- 天気 -->
+  <div class="weather">
+    <div id="location"></div>
+    <p class="privacy-notice" id="privacy-notice" hidden>
+      ※ お客様の現在地（緯度・経度）は天気予報の取得のみに使用し、
+      <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">Open-Meteo API</a>（HTTPS経由）へ送信されます。
+      それ以外の目的には使用しません。
+    </p>
+    <div id="weather"></div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================
+   テーマ定義
+===================================================== */
+const THEMES = [
+  {
+    id: "gold", label: "ゴールド", swatch: "#d4af37",
+    vars: {
+      "--accent":               "#d4af37",
+      "--accent-light":         "#f6e27a",
+      "--accent-glow":          "rgba(255,215,0,.08)",
+      "--accent-border":        "rgba(255,215,0,.25)",
+      "--accent-panel":         "rgba(255,215,0,.04)",
+      "--accent-inner":         "rgba(255,215,0,.10)",
+      "--accent-row":           "rgba(255,215,0,.15)",
+      "--accent-notice":        "rgba(255,215,0,.6)",
+      "--accent-notice-border": "rgba(255,215,0,.2)",
+      "--bg-morning":           "#3a2a00",
+      "--bg-day":               "#222222",
+      "--bg-night":             "#1a1200"
+    }
+  },
+  {
+    id: "pink", label: "ピンク", swatch: "#e85d8a",
+    vars: {
+      "--accent":               "#e85d8a",
+      "--accent-light":         "#f9a8c9",
+      "--accent-glow":          "rgba(232,93,138,.10)",
+      "--accent-border":        "rgba(232,93,138,.35)",
+      "--accent-panel":         "rgba(232,93,138,.05)",
+      "--accent-inner":         "rgba(232,93,138,.12)",
+      "--accent-row":           "rgba(232,93,138,.18)",
+      "--accent-notice":        "rgba(232,93,138,.75)",
+      "--accent-notice-border": "rgba(232,93,138,.3)",
+      "--bg-morning":           "#3a0a1e",
+      "--bg-day":               "#1e0e15",
+      "--bg-night":             "#120008"
+    }
+  },
+  {
+    id: "blushpink", label: "薄ピンク", swatch: "#f4b8cf",
+    vars: {
+      "--accent":               "#f4b8cf",
+      "--accent-light":         "#fde8f0",
+      "--accent-glow":          "rgba(244,184,207,.08)",
+      "--accent-border":        "rgba(244,184,207,.30)",
+      "--accent-panel":         "rgba(244,184,207,.04)",
+      "--accent-inner":         "rgba(244,184,207,.09)",
+      "--accent-row":           "rgba(244,184,207,.14)",
+      "--accent-notice":        "rgba(244,184,207,.65)",
+      "--accent-notice-border": "rgba(244,184,207,.25)",
+      "--bg-morning":           "#2a1520",
+      "--bg-day":               "#1a0e14",
+      "--bg-night":             "#0f080c"
+    }
+  },
+  {
+    id: "cyan", label: "シアン", swatch: "#00c8d7",
+    vars: {
+      "--accent":               "#00c8d7",
+      "--accent-light":         "#80e8f0",
+      "--accent-glow":          "rgba(0,200,215,.08)",
+      "--accent-border":        "rgba(0,200,215,.30)",
+      "--accent-panel":         "rgba(0,200,215,.04)",
+      "--accent-inner":         "rgba(0,200,215,.10)",
+      "--accent-row":           "rgba(0,200,215,.15)",
+      "--accent-notice":        "rgba(0,200,215,.6)",
+      "--accent-notice-border": "rgba(0,200,215,.2)",
+      "--bg-morning":           "#001a1e",
+      "--bg-day":               "#0a1a1c",
+      "--bg-night":             "#000d0f"
+    }
+  },
+  {
+    id: "emerald", label: "エメラルド", swatch: "#2ecc8e",
+    vars: {
+      "--accent":               "#2ecc8e",
+      "--accent-light":         "#90f0c8",
+      "--accent-glow":          "rgba(46,204,142,.08)",
+      "--accent-border":        "rgba(46,204,142,.28)",
+      "--accent-panel":         "rgba(46,204,142,.04)",
+      "--accent-inner":         "rgba(46,204,142,.10)",
+      "--accent-row":           "rgba(46,204,142,.14)",
+      "--accent-notice":        "rgba(46,204,142,.6)",
+      "--accent-notice-border": "rgba(46,204,142,.2)",
+      "--bg-morning":           "#001a0e",
+      "--bg-day":               "#0a1a10",
+      "--bg-night":             "#000e07"
+    }
+  },
+  {
+    id: "lavender", label: "ラベンダー", swatch: "#b07fff",
+    vars: {
+      "--accent":               "#b07fff",
+      "--accent-light":         "#d8b8ff",
+      "--accent-glow":          "rgba(176,127,255,.09)",
+      "--accent-border":        "rgba(176,127,255,.28)",
+      "--accent-panel":         "rgba(176,127,255,.04)",
+      "--accent-inner":         "rgba(176,127,255,.10)",
+      "--accent-row":           "rgba(176,127,255,.15)",
+      "--accent-notice":        "rgba(176,127,255,.65)",
+      "--accent-notice-border": "rgba(176,127,255,.25)",
+      "--bg-morning":           "#0f0820",
+      "--bg-day":               "#130d1e",
+      "--bg-night":             "#080412"
+    }
+  },
+  {
+    id: "silver", label: "シルバー", swatch: "#c0c8d8",
+    vars: {
+      "--accent":               "#c0c8d8",
+      "--accent-light":         "#e8ecf4",
+      "--accent-glow":          "rgba(192,200,216,.07)",
+      "--accent-border":        "rgba(192,200,216,.28)",
+      "--accent-panel":         "rgba(192,200,216,.04)",
+      "--accent-inner":         "rgba(192,200,216,.09)",
+      "--accent-row":           "rgba(192,200,216,.14)",
+      "--accent-notice":        "rgba(192,200,216,.6)",
+      "--accent-notice-border": "rgba(192,200,216,.2)",
+      "--bg-morning":           "#0e1018",
+      "--bg-day":               "#141618",
+      "--bg-night":             "#080a0e"
+    }
+  }
+];
+
+const STORAGE_KEY = "clockTheme";
+
+/* ===== テーマ適用 ===== */
+function applyTheme(themeId) {
+  const theme = THEMES.find(t => t.id === themeId) || THEMES[0];
+  const root  = document.documentElement.style;
+  for (const [k, v] of Object.entries(theme.vars)) {
+    root.setProperty(k, v);
+  }
+  document.querySelectorAll(".theme-btn").forEach(btn => {
+    const active = btn.dataset.themeId === theme.id;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  try { localStorage.setItem(STORAGE_KEY, theme.id); } catch (_) {}
+  updateLighting(new Date().getHours());
+}
+
+/* ===== テーマボタン生成 ===== */
+function buildThemeBar() {
+  const bar = document.getElementById("theme-bar");
+  for (const theme of THEMES) {
+    const btn = document.createElement("button");
+    btn.className       = "theme-btn";
+    btn.dataset.themeId = theme.id;
+    btn.title           = theme.label;
+    btn.setAttribute("aria-label",   theme.label);
+    btn.setAttribute("aria-pressed", "false");
+    btn.style.background = theme.swatch;
+    btn.addEventListener("click", () => applyTheme(theme.id));
+    bar.appendChild(btn);
+  }
+}
+
+/* ===== 保存済みテーマ読み込み ===== */
+function loadSavedTheme() {
+  let saved = "gold";
+  try { saved = localStorage.getItem(STORAGE_KEY) || "gold"; } catch (_) {}
+  applyTheme(saved);
+}
+
+/* =====================================================
+   定数
+===================================================== */
+const WEEKDAYS        = ["日","月","火","水","木","金","土"];
+const FALLBACK_LAT    = 35.68;
+const FALLBACK_LON    = 139.76;
+const FALLBACK_NAME   = "東京（位置取得OFF）";
+const ALLOWED_API_HOST = "api.open-meteo.com";
+
+// r=140 → 周長 = 2π×140
+const CIRCUMFERENCE = 2 * Math.PI * 140; // ≈ 879.6
+
+/* ===== 元号 ===== */
+function wareki(y) {
+  if (y >= 2019) return `令和${y - 2018}年`;
+  if (y >= 1989) return `平成${y - 1988}年`;
+  return "";
+}
+
+/* ===== 時計更新 ===== */
+function updateClock() {
+  const now = new Date();
+  const hh  = String(now.getHours()).padStart(2, "0");
+  const mm  = String(now.getMinutes()).padStart(2, "0");
+  document.getElementById("time").textContent = `${hh}:${mm}`;
+  document.getElementById("date").textContent =
+    `${WEEKDAYS[now.getDay()]}曜日 ${now.getDate()}日`;
+  document.getElementById("year").textContent =
+    `${now.getFullYear()}年（${wareki(now.getFullYear())}） ${now.getMonth() + 1}月`;
+  updateLighting(now.getHours());
+}
+
+/* ===== 秒リング（慣性）===== */
+let currentOffset = CIRCUMFERENCE;
+
+function updateRing(now) {
+  const sec    = now.getSeconds() + now.getMilliseconds() / 1000;
+  const target = CIRCUMFERENCE - (sec / 60) * CIRCUMFERENCE;
+  currentOffset += (target - currentOffset) * 0.15;
+  document.getElementById("ring").style.strokeDashoffset = currentOffset;
+  requestAnimationFrame(() => updateRing(new Date()));
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+updateRing(new Date());
+
+/* ===== 時間帯照明 ===== */
+function updateLighting(h) {
+  const cs  = getComputedStyle(document.documentElement);
+  let   key;
+  if      (h >= 5  && h < 11) key = "--bg-morning";
+  else if (h >= 11 && h < 17) key = "--bg-day";
+  else                         key = "--bg-night";
+  const mid = cs.getPropertyValue(key).trim();
+  document.body.style.background = `radial-gradient(circle, ${mid}, #000)`;
+}
+
+/* ===== 天気アイコン ===== */
+function weatherIcon(code) {
+  const c = parseInt(code, 10);
+  if (!Number.isFinite(c))     return "🌡";
+  if (c === 0)                  return "☀️";
+  if (c <= 2)                   return "🌤";
+  if (c === 3)                  return "☁️";
+  if (c >= 51 && c <= 67)      return "🌧";
+  if (c >= 71 && c <= 77)      return "❄️";
+  if (c >= 95)                  return "⛈";
+  return "🌡";
+}
+
+/* ===== バリデーション ===== */
+function isValidLatLon(lat, lon) {
+  return (
+    typeof lat === "number" && Number.isFinite(lat) &&
+    typeof lon === "number" && Number.isFinite(lon) &&
+    lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180
+  );
+}
+
+function sanitizeNumber(val, fallback = 0) {
+  const n = parseFloat(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/* ===== 天気取得 ===== */
+function loadWeather(lat, lon, locationName) {
+  if (!isValidLatLon(lat, lon)) {
+    lat = FALLBACK_LAT; lon = FALLBACK_LON; locationName = FALLBACK_NAME;
+  }
+  const safeName = String(locationName).slice(0, 50).replace(/[<>"']/g, "");
+  document.getElementById("location").textContent = safeName;
+  document.getElementById("privacy-notice").hidden = false;
+
+  const url = new URL(`https://${ALLOWED_API_HOST}/v1/forecast`);
+  url.searchParams.set("latitude",  lat.toFixed(6));
+  url.searchParams.set("longitude", lon.toFixed(6));
+  url.searchParams.set("hourly",    "temperature_2m,weathercode");
+  url.searchParams.set("timezone",  "auto");
+
+  fetch(url.toString(), {
+    method: "GET",
+    credentials: "omit",
+    headers: { "Accept": "application/json" }
+  })
+    .then(res => { if (!res.ok) throw new Error(`API ${res.status}`); return res.json(); })
+    .then(data  => renderWeather(data))
+    .catch(err  => {
+      console.error("天気取得に失敗しました:", err);
+      document.getElementById("weather").textContent = "天気情報を取得できませんでした。";
+    });
+}
+
+/* ===== 天気描画（innerHTML 非使用）===== */
+function renderWeather(data) {
+  const box        = document.getElementById("weather");
+  while (box.firstChild) box.removeChild(box.firstChild);
+
+  const now        = new Date();
+  const startIndex = now.getHours();
+  const endIndex   = Math.min(startIndex + 12, data.hourly?.time?.length ?? 0);
+
+  for (let i = startIndex; i < endIndex; i++) {
+    const hour = parseInt(new Date(String(data.hourly.time[i])).getHours(), 10);
+    const temp = sanitizeNumber(data.hourly.temperature_2m[i], 0).toFixed(1);
+    const code = parseInt(data.hourly.weathercode[i], 10);
+    if (!Number.isFinite(hour)) continue;
+
+    const row   = document.createElement("div");
+    row.className = "hour";
+
+    const sHour = document.createElement("span");
+    sHour.textContent = `${hour}:00`;
+
+    const sIcon = document.createElement("span");
+    sIcon.className   = "icon";
+    sIcon.textContent = weatherIcon(code);
+
+    const sTemp = document.createElement("span");
+    sTemp.textContent = `${temp}℃`;
+
+    row.appendChild(sHour);
+    row.appendChild(sIcon);
+    row.appendChild(sTemp);
+    box.appendChild(row);
+  }
+}
+
+/* ===== 位置情報取得 ===== */
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(
+    pos => loadWeather(pos.coords.latitude, pos.coords.longitude, "現在地の天気"),
+    ()  => loadWeather(FALLBACK_LAT, FALLBACK_LON, FALLBACK_NAME),
+    { timeout: 10000, maximumAge: 60000 }
+  );
+} else {
+  loadWeather(FALLBACK_LAT, FALLBACK_LON, "東京");
+}
+
+/* ===== 初期化 ===== */
+buildThemeBar();
+loadSavedTheme();
+
+</script>
+</body>
+</html>
